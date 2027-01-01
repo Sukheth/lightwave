@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>Lightwave · Optical speed test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#1b201e;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+[hidden]{display:none!important}main{max-width:850px;margin:auto;padding:0 5vw 32px}header,nav,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0;border-bottom:1px solid #d8dad2;margin-bottom:32px}strong{letter-spacing:-1px;font-size:23px}strong:before{content:"";display:inline-block;background:#ff5421;width:22px;height:23px;vertical-align:-3px;margin-right:9px;clip-path:polygon(0 35%,15% 35%,15% 65%,0 65%,0 35%,28% 35%,28% 18%,43% 18%,43% 85%,28% 85%,28% 35%,57% 35%,57% 0,72% 0,72% 100%,57% 100%,57% 35%,85% 35%,85% 21%,100% 21%,100% 79%,85% 79%,85% 35%)}
+small,.mono{font:12px ui-monospace,monospace;color:#636760}h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.065em;line-height:1.06;margin:20px 0 14px}h2{letter-spacing:-1px;font-size:25px;margin:20px 0 6px}p{margin:10px 0 18px;color:#53574e;max-width:60ch}button,select{font-family:inherit;font-size:15px;font-weight:600;padding:14px 18px;color:inherit;border-radius:12px;cursor:pointer;background:#fff;border:1px solid #d5d9d1}button:hover{filter:brightness(.96)}button:disabled{opacity:.55}nav{width:max-content;background:#e8eae4;border-radius:12px;padding:4px;gap:2px}nav button{background:none;border:0;padding:10px 18px}nav [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002;border-radius:9px}.primary{background:#ff622e;border-color:#ff622e;color:#241d17}.preview{background:#141716;border-radius:16px;overflow:hidden;margin:18px 0}canvas,video{display:block;width:100%;object-fit:contain}video{max-height:50vh}#live{position:relative}#status{font-weight:600;margin:10px 0}progress{accent-color:#f25625;width:100%;height:12px}.row{flex-wrap:wrap;margin:18px 0}.score{font-size:clamp(28px,5vw,45px);font-weight:650;letter-spacing:-1.5px}article{border-top:1px solid #d8dad2;padding:13px 0}.bar{height:7px;border-radius:6px;background:#e5e7de;margin:8px 0}.bar div{height:100%;border-radius:6px;background:#535851}article:first-child .bar div{background:#fa5e28}article b{font-size:14px}#stage{position:fixed;inset:0;background:#0b0c0a;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;cursor:pointer}#stage canvas{max-width:100%;max-height:100%;width:min(100vw,166.66667vh);height:auto;image-rendering:pixelated}#stage aside{position:absolute;bottom:1px;font:11px ui-monospace,monospace;color:white;background:#141716;padding:3px 10px;border-radius:7px}#warn{color:#a22c09}details{font-size:14px;padding-top:12px}summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){header{margin-bottom:18px;padding:16px 0}small{font-size:11px}button,select{padding:12px}nav{width:100%}nav button{flex:1}p{font-size:15px}}
+@media(orientation:landscape) and (max-height:540px){body.active header,body.active nav,body.active h1,body.active #instructions,body.active details{display:none}body.active #live{display:grid;grid-template-columns:62% 1fr;gap:12px}body.active main{padding:8px 2vw;max-width:none}body.active video{height:89vh;max-height:89vh}body.active .preview{margin:0}}
+</style></head>
+<body><main><header><strong>Lightwave</strong><small>OPTICAL LAB　/　03</small></header>
+<nav><button id="sender" aria-pressed="true">Display</button><button id="phone" aria-pressed="false">Scan</button></nav>
+<section id="display">
+<h1>Find the fastest cell size.</h1>
+<p>Open Scan on the phone. Start the pattern here, then hold the phone sideways with all four green corners in view. The pattern repeats every 21 seconds.</p>
+<div class="preview"><canvas id="example"></canvas></div>
+<div class="row"><label>Target rate　<select id="rate"><option>10</option><option selected>15</option><option>20</option><option>30</option><option>60</option></select> fps</label><button id="play" class="primary">Start full-screen pattern</button></div>
+<p>Click the pattern or press Escape to stop. Use a steady stand and a comfortable brightness. Skip this test if you’re sensitive to rapidly changing patterns.</p>
+</section>
+<section id="scan" hidden>
+<h1>Scan the new pattern.</h1>
+<p id="instructions">Use Optical Lab 03 on the laptop at 15 fps. Turn your phone sideways and fill the view with the pattern. Aim for 75–90% of the long edge. Timing starts once the pattern is aligned and fills at least 57%.</p>
+<div id="options" class="row"><select id="quality" aria-label="Requested camera mode"><option value="1080">1080p · 30 fps</option><option value="2160">4K · 30 fps</option><option value="720">720p · 30 fps</option><option value="fast">1080p · 60 fps</option></select><button class="primary" id="start">Start camera</button></div>
+<div id="live" hidden><div class="preview"><video muted playsinline id="view"></video></div>
+<div><small id="actual"></small><div id="status" role="status">Looking for the pattern…</div><progress id="elapsed" value="0" max="21"></progress>
+<p id="info">Keep all four corners visible.</p><button id="end">Stop scan</button></div></div>
+<p id="warn" role="alert"></p>
+<section id="summary" hidden><small>BEST CLEAN BLOCK RATE</small><div class="score" id="speed"></div><b id="winner"></b><p id="meta"></p>
+<p id="diagnosis"></p><p id="detail"></p><div id="results"></div><div class="row"><button id="export">Save measurements</button><button id="copy">Copy results</button></div></section>
+<details id="method"><summary>What does this measure?</summary><p>The camera tests five binary cell sizes (4–8 px) and two four-shade sizes (6 and 8 px). It reads seven patterns for three seconds each. Each cell carries one or two known bits. At least two of six frame labels must agree and no valid labels can conflict. Cell sizes refer to the 2560 × 1536 source pattern. The browser scales it to fit your screen. The test credits a group of up to 256 bits only when every bit matches. Brightness and color layers are checked separately.</p><p>The score divides those clean bits by the three seconds assigned to each mode, including unreadable frames. It excludes headers and duplicates. Error rate covers only frames with readable, matching headers. File coding, repairs and verification would change actual transfer speed. Camera images stay on this device.</p></details>
+</section>
+</main><div id="stage" hidden><canvas id="pattern"></canvas><aside id="label"></aside></div>
+<!--LAB-->
+</body></html>

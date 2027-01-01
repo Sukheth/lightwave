@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>Lightwave · Burst transfer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#1b201e;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+[hidden]{display:none!important}main{max-width:850px;margin:auto;padding:0 5vw 32px}header,nav,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0;border-bottom:1px solid #d8dad2;margin-bottom:32px}strong{letter-spacing:-1px;font-size:23px}strong:before{content:"";display:inline-block;background:#ff5421;width:22px;height:23px;vertical-align:-3px;margin-right:9px;clip-path:polygon(0 35%,15% 35%,15% 65%,0 65%,0 35%,28% 35%,28% 18%,43% 18%,43% 85%,28% 85%,28% 35%,57% 35%,57% 0,72% 0,72% 100%,57% 100%,57% 35%,85% 35%,85% 21%,100% 21%,100% 79%,85% 79%,85% 35%)}
+small,.mono{font:12px ui-monospace,monospace;color:#636760}h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.065em;line-height:1.06;margin:20px 0 14px}h2{letter-spacing:-1px;font-size:25px;margin:20px 0 6px}p{margin:10px 0 18px;color:#53574e;max-width:60ch}button,select{font-family:inherit;font-size:15px;font-weight:600;padding:14px 18px;color:inherit;border-radius:12px;cursor:pointer;background:#fff;border:1px solid #d5d9d1}button:hover{filter:brightness(.96)}button:disabled{opacity:.55}nav{width:max-content;background:#e8eae4;border-radius:12px;padding:4px;gap:2px}nav button{background:none;border:0;padding:10px 18px}nav [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002;border-radius:9px}.primary{background:#ff622e;border-color:#ff622e;color:#241d17}.preview{background:#141716;border-radius:16px;overflow:hidden;margin:18px 0}canvas,video{display:block;width:100%;object-fit:contain}video{max-height:50vh}#live{position:relative}#status{font-weight:600;margin:10px 0}progress{accent-color:#f25625;width:100%;height:12px}.row{flex-wrap:wrap;margin:18px 0}.score{font-size:clamp(28px,5vw,45px);font-weight:650;letter-spacing:-1.5px}article{border-top:1px solid #d8dad2;padding:13px 0}.bar{height:7px;border-radius:6px;background:#e5e7de;margin:8px 0}.bar div{height:100%;border-radius:6px;background:#535851}article:first-child .bar div{background:#fa5e28}article b{font-size:14px}#stage{position:fixed;inset:0;background:#0b0c0a;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;cursor:pointer}#stage canvas{max-width:100%;max-height:100%;width:min(100vw,166.66667vh);height:auto;image-rendering:pixelated}#stage aside{position:absolute;bottom:1px;font:11px ui-monospace,monospace;color:white;background:#141716;padding:3px 10px;border-radius:7px}#warn{color:#a22c09}details{font-size:14px;padding-top:12px}summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){header{margin-bottom:18px;padding:16px 0}small{font-size:11px}button,select{padding:12px}nav{width:100%}nav button{flex:1}p{font-size:15px}}
+@media(orientation:landscape) and (max-height:540px){body.active header,body.active nav,body.active h1,body.active #instructions,body.active details{display:none}body.active #live{display:grid;grid-template-columns:62% 1fr;gap:12px}body.active main{padding:8px 2vw;max-width:none}body.active video{height:89vh;max-height:89vh}body.active .preview{margin:0}}
+#pick{border:1.5px dashed #b8bab3;background:#fff;border-radius:20px;padding:32px 15px;text-align:center}
+#pick .row{justify-content:center}h2{overflow-wrap:anywhere}#sample{background:#ebece5;border:0}
+#save{display:inline-block;color:#21180f;font-weight:650;padding:14px 22px;border-radius:12px;text-decoration:none}
+#complete{background:white;padding:22px;border:1px solid #ddd;border-radius:18px}
+#hash{overflow-wrap:anywhere;display:block;margin:14px 0}#state{color:#287248}
+#stage aside{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#problem{color:#af3506}#live .preview{background:#131513}
+</style></head><body><main><header><strong>Lightwave</strong><small>BURST / 01</small></header>
+<nav><button id="sender">Send</button><button id="phone">Receive</button></nav>
+<section id="display">
+<h1>Send a file with light.</h1>
+<p>Select a file or try the 1 MB sample. Start the phone camera first, then display the pattern here.</p>
+<div id="pick">
+<input type="file" id="file" hidden>
+<small id="size">UP TO 8 MB　/　LOCAL ONLY</small><h2 id="name">Choose a file to transmit</h2>
+<div class="row"><button id="choose">Choose file</button><button id="sample">Try 1 MB sample</button></div>
+</div>
+<div class="row"><label>Display rate　<select id="rate"><option>15</option><option>20</option><option selected>30</option></select> fps</label>
+<button id="play" class="primary" disabled>Start transfer</button></div>
+<p>Click the pattern or press Escape when the phone finishes. Anyone nearby can copy the file. Avoid rapidly changing patterns if you’re sensitive to them.</p>
+</section>
+<section id="scan" hidden><h1>Receive a file.</h1>
+<p id="instructions">Turn your phone sideways. Keep all four green corners in view. Hold steady until the file verifies.</p>
+<div id="options"><button id="start" class="primary">Start camera</button></div>
+<div id="live" hidden><div class="preview"><video id="view" muted playsinline></video></div>
+<div><small id="actual"></small><div id="status" role="status">Waiting for camera…</div><progress id="progress" value="0" max="1"></progress>
+<p id="info"></p><button id="end">Cancel</button></div></div>
+<div id="complete" hidden><b id="state">✓ SHA-256 verified</b><h2 id="filename"></h2><div id="score" class="score"></div><p id="detail"></p><div class="row"><a id="save" class="primary" download>Save file</a><button id="copy">Copy stats</button></div>
+<details><summary>Verification details</summary><small id="hash"></small>The digest covers the filename and contents. It checks for transmission errors. Open files only from people you trust.</details>
+<p>Stop the laptop pattern now.</p><button id="again">Receive another</button></div>
+</section><p role="alert" id="problem"></p>
+</main><div id="stage" hidden><canvas id="pattern"></canvas><aside id="label"></aside></div>
+<script>
+// Systematic erasure coding. Each group contains up to 32 source packets.
+// Extra packets are Cauchy matrix rows over GF(256), interleaved across groups.
+(() => {
+'use strict';
+const DATA=60, PACKET=72, COUNT=120, GROUP=32, LIMIT=8_000_000;
+const mul=new Uint8Array(65536),inv=new Uint8Array(256),crcTable=new Uint32Array(256);
+for(let a=0;a<256;a++){
+ let c=a;
+ for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);
+ crcTable[a]=c;
+ for(let b=0;b<256;b++){
+  let x=a,y=b,z=0;
+  while(y){if(y&1)z^=x;x=(x<<1)^((x&128)?0x11d:0);y>>>=1;}
+  mul[a*256+b]=z;if(z===1)inv[a]=b;
+ }
+}
+function crc(buf,start){
+ let c=-1;
+ for(let i=start;i<start+68;i++)c=(c>>>8)^crcTable[(c^buf[i])&255];
+ return (~c)>>>0;
+}
+function add(dst,src,f){
+ const off=f*256;
+ for(let j=0;j<dst.length;j++)dst[j]^=mul[off+src[j]];
+}
+function address(id,slot,length){
+ const packets=Math.ceil(length/DATA),groups=Math.ceil(packets/GROUP);
+ // Rotate the mapping between screen and data. A bad corner shouldn't
+ // consistently erase the same group, even when groups divides 120.
+ const seq=id*COUNT+(slot+id*37)%COUNT;
+ const g=seq%groups,k=Math.min(GROUP,packets-g*GROUP);
+ const r=Math.floor(seq/groups)%256;
+ const coeff=new Uint8Array(k);
+ if(r<k)coeff[r]=1;
+ else for(let i=0;i<k;i++)coeff[i]=inv[r^i];
+ return {g,k,coeff};
+}
+function filenameOK(name){
+ return name&&name!=='.'&&name!=='..'&&!/[\\/\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(name);
+}
+const digest=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
+async function create(file){
+ if(file.size>LIMIT)throw Error('Choose a file up to 8 MB.');
+ const name=new TextEncoder().encode(file.name);
+ if(!filenameOK(file.name)||name.length>255)throw Error('Rename this file to a shorter, simpler name.');
+ const length=33+name.length+file.size;
+ const data=new Uint8Array(Math.ceil(length/DATA)*DATA);
+ data[32]=name.length;data.set(name,33);
+ data.set(new Uint8Array(await file.arrayBuffer()),33+name.length);
+ data.set(await digest(data.subarray(32,length)));
+ const tag=new DataView(data.buffer).getUint32(0);
+ return {length,tag,frame(id){
+  const bytes=new Uint8Array(PACKET*COUNT),view=new DataView(bytes.buffer);
+  for(let slot=0;slot<COUNT;slot++){
+   const pos=slot*PACKET,{g,k,coeff}=address(id,slot,length);
+   view.setUint32(pos,tag);view.setUint32(pos+4,length);
+   const dst=bytes.subarray(pos+8,pos+68);
+   for(let j=0;j<k;j++)if(coeff[j]){
+    const from=(g*GROUP+j)*DATA;
+    add(dst,data.subarray(from,from+DATA),coeff[j]);
+   }
+   view.setUint32(pos+68,crc(bytes,pos));
+  }
+  return bytes;
+ }};
+}
+class Receiver{
+ constructor(){this.groups=new Map();this.received=0;this.total=0;this.checked=0;this.valid=0;}
+ accept(id,bytes){
+  if(this.done||bytes.length!==PACKET*COUNT)return;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  for(let slot=0;slot<COUNT;slot++){
+   const pos=slot*PACKET;this.checked++;
+   if(view.getUint32(pos+68)!==crc(bytes,pos))continue;
+   const tag=view.getUint32(pos),length=view.getUint32(pos+4);
+   if(length<34||length>LIMIT+288)continue;
+   if(!this.total){
+    this.length=length;this.tag=tag;this.total=Math.ceil(length/DATA);
+    this.data=new Uint8Array(this.total*DATA);
+   }
+   if(this.tag!==tag||this.length!==length)continue;
+   this.valid++;
+   const {g,k,coeff}=address(id,slot,length);
+   if(this.groups.get(g)===true)continue;
+   let group=this.groups.get(g);
+   if(!group){group={rows:new Array(k),rank:0};this.groups.set(g,group);}
+   const row=bytes.slice(pos+8,pos+68);
+   let pivot=-1;
+   for(let i=0;i<k;i++)if(coeff[i]){
+    const basis=group.rows[i];
+    if(basis){const f=coeff[i];add(coeff,basis.coeff,f);add(row,basis.row,f);}
+    else if(pivot<0)pivot=i;
+   }
+   if(pivot<0)continue;
+   const offset=inv[coeff[pivot]]*256;
+   for(let j=0;j<k;j++)coeff[j]=mul[offset+coeff[j]];
+   for(let j=0;j<DATA;j++)row[j]=mul[offset+row[j]];
+   for(const other of group.rows)if(other&&other.coeff[pivot]){
+    const f=other.coeff[pivot];add(other.coeff,coeff,f);add(other.row,row,f);
+   }
+   group.rows[pivot]={coeff,row};group.rank++;this.received++;
+   if(group.rank===k){
+    for(let j=0;j<k;j++)this.data.set(group.rows[j].row,(g*GROUP+j)*DATA);
+    this.groups.set(g,true);
+   }
+   if(this.received===this.total){this.done=true;return;}
+  }
+ }
+ async verify(){
+  if(!this.done)throw Error('Incomplete transfer.');
+  const data=this.data.subarray(0,this.length),hash=await digest(data.subarray(32));
+  if(!hash.every((b,i)=>data[i]===b)||new DataView(hash.buffer).getUint32(0)!==this.tag)
+   throw Error('Verification failed. Restart the scan.');
+  const start=33+data[32],name=new TextDecoder('utf-8',{fatal:true}).decode(data.subarray(33,start));
+  if(!filenameOK(name)||start>data.length||data.length-start>LIMIT)throw Error('Invalid file metadata.');
+  return {name,bytes:data.subarray(start),hash:Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')};
+ }
+}
+globalThis.Burst={create,Receiver,LIMIT};
+})();
+
+</script>
+<script>
+/* Lightwave optical test. Coordinates are in a fixed 2560 x 1536 pattern. */
+(() => {
+'use strict';
+const transfer=!!globalThis.Burst;
+const W=2560,H=1536, cols=10, rows=6;
+const modes=[
+ ['Binary · 8 px',8,1],['Binary · 7 px',7,1],['Binary · 6 px',6,1],
+ ['Binary · 5 px',5,1],['Binary · 4 px',4,1],['Four shades · 8 px',8,2],
+ ['Four shades · 6 px',6,2]
+];
+const levels=[[0,255],[0,85,255,170]];
+const palette = [1,2,3].map(bits=>Array.from({length:1<<bits},(_,i)=>{
+ const rgb=bits===3?[i&1?240:15,i&2?240:15,i&4?240:15]:Array(3).fill(levels[bits-1][i]);
+ return (255<<24)|(rgb[2]<<16)|(rgb[1]<<8)|rgb[0];
+}));
+// Use independent, repeatable binary test values for each logical cell.
+function advance(x){x^=x<<13;x^=x>>>17;x^=x<<5;return x|0}
+function seed(id,tile){return (Math.imul(id+1,0x9e3779b1)^Math.imul(tile+17,0x735a2d97))|1}
+function crc(id){
+ let n=id;
+ for(let i=0;i<19;i++)n=(n>>>1)^((n&1)?0x8c:0);
+ // Separate the new sweep from the earlier 2–8 px format.
+ return (n^(transfer?0xcd:0x73))&255;
+}
+const starts=[103,903,1703], rates=[10,15,20,30,60];
+let scratch;
+function draw(canvas,mode,id,fps=10,payload){
+ if(transfer&&(mode!==2||payload?.length!==8640))throw Error('Invalid optical payload');
+ const [,p,bits]=modes[mode], nx=Math.floor(216/p),ny=Math.floor(192/p);
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+ const c=canvas.getContext('2d',{alpha:false});
+ c.imageSmoothingEnabled=false;
+ c.fillStyle='#151515';c.fillRect(0,0,W,H);
+ scratch??=document.createElement('canvas');
+ if(scratch.width!==nx*cols||scratch.height!==ny*rows){
+  scratch.width=nx*cols;scratch.height=ny*rows;
+ }
+ const s=scratch.getContext('2d'),frame=s.createImageData(scratch.width,scratch.height);
+ const words=new Uint32Array(frame.data.buffer),colors=palette[bits-1];
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  let r=seed(id,ty*cols+tx);
+  for(let y=0;y<ny;y++){
+   let k=(ty*ny+y)*scratch.width+tx*nx;
+   for(let x=0;x<nx;x++){
+    r=advance(r);
+    const bit=((ty*cols+tx)*ny+y)*nx+x;
+    const data=payload?(payload[bit>>>3]>>>(bit&7))&1:0;
+    words[k++]=colors[(r>>>(32-bits))^data];
+   }
+  }
+ }
+ s.putImageData(frame,0,0);
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const x=80+240*tx,y=96+224*ty;
+  c.drawImage(scratch,tx*nx,ty*ny,nx,ny,x+12,y+16,nx*p,ny*p);
+  for(let i=0;i<4;i++){
+   const v=i*85;
+   c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(x+24+48*i,y+2,46,12);
+  }
+ }
+ c.fillStyle='#00ff73';
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)c.fillRect(80+i*240-7,96+j*224-7,14,14);
+ for(const x of [40,W-40])for(const y of [40,H-40])c.fillRect(x-26,y-26,52,52);
+ // Three independent labels on each edge. Store the rate in each label
+ // so runs are comparable even if the sender setting was not recorded.
+ const value=(mode<<16)|(Math.max(0,rates.indexOf(fps))<<13)|(id&8191);
+ const header=(value<<8)|crc(value);
+ for(const y of [40,H-40])for(const x of starts){
+  for(let i=0;i<29;i++){
+   c.fillStyle=(i===0||(i>1&&((header>>>(28-i))&1)))?'white':'black';
+   c.fillRect(x+i*26,y-24,26,48);
+  }
+ }
+}
+function homography([a,b,c,d]){
+ const dx=b.x-c.x,dy=b.y-c.y,ex=d.x-c.x,ey=d.y-c.y,
+ sx=a.x-b.x+c.x-d.x,sy=a.y-b.y+c.y-d.y,det=dx*ey-dy*ex;
+ if(Math.abs(det)<1000)return null;
+ const g=(sx*ey-sy*ex)/det,h=(sy*dx-sx*dy)/det;
+ return (x,y)=>{
+  const u=(x-40)/(W-80),v=(y-40)/(H-80),z=1+g*u+h*v;
+  return {x:(a.x+(b.x*(1+g)-a.x)*u+(d.x*(1+h)-a.x)*v)/z,
+   y:(a.y+(b.y*(1+g)-a.y)*u+(d.y*(1+h)-a.y)*v)/z};
+ };
+}
+function analyze({data:pix,width:w,height:h,yuv},seen){
+ // For planar frames the stride and visible rectangle were normalized
+ // by VideoFrame.copyTo. Luminance already contains all payload data.
+ const lum=yuv?i=>pix[yuv.y.offset+Math.floor(i/w)*yuv.y.stride+i%w]:i=>pix[4*i+1];
+ function chromaMarker(i){
+  const x=(i%w)>>1,y=Math.floor(i/w)>>1;
+  const u=pix[yuv.u.offset+y*yuv.u.stride+x*yuv.step]-128;
+  const v=pix[yuv.v.offset+y*yuv.v.stride+x*yuv.step]-128;
+  return lum(i)>65&&v< -24&&u<15&&u>v+7;
+ }
+ // The green markers have a distinctive blue component, unlike the eight RGB symbols.
+ function green(i){if(yuv)return chromaMarker(i/4);return pix[i+1]>72 && pix[i+1]-pix[i]>42 && pix[i+1]-pix[i+2]>22 && pix[i+2]-pix[i]>9}
+ function centroid(cx,cy,r){
+  let ax=0,ay=0,n=0;
+  const xmin=Math.max(0,Math.round(cx-r)),xmax=Math.min(w-1,Math.round(cx+r));
+  for(let y=Math.max(0,Math.round(cy-r));y<=Math.min(h-1,cy+r);y++)for(let x=xmin;x<=xmax;x++){
+   if(green(4*(y*w+x))){ax+=x;ay+=y;n++;}
+  }
+  return n>=3?{x:ax/n,y:ay/n,n}:null;
+ }
+ const stride=Math.max(2,Math.floor(Math.min(w,h)/280));
+ const corners=Array(4).fill(null);
+ // Pick the largest solid marker in each quadrant. Score multiple scanlines
+ // to reject small interior markers and accidental greens in the payload.
+ for(let y=stride;y<h-stride;y+=stride){
+  let first=-1;
+  for(let x=0;x<w;x+=stride){
+   if(green(4*(y*w+x))){if(first<0)first=x;continue;}
+   if(first<0)continue;
+   const len=x-first,m=Math.round((x+first-stride)/2);first=-1;
+   if(len<stride*3||len>Math.min(w,h)*.09)continue;
+   const q=y<h/2?(m<w/2?0:1):(m<w/2?3:2);
+   if(corners[q]?.n>len*len*1.4)continue;
+   const a=centroid(m,y,len*.85);
+   if(a&&a.n>len*len*.45&&a.n>(corners[q]?.n||0))corners[q]=a;
+  }
+ }
+ if(corners.some(o=>!o))return {reason:'corners',error:'Fit all four green corners in the camera.'};
+ const points=corners.map(o=>centroid(o.x,o.y,Math.sqrt(o.n)*.85)||o);
+ function gray(pt){
+  return lum(Math.round(pt.y)*w+Math.round(pt.x));
+ }
+ // Sample a patch instead of relying on one potentially clipped pixel.
+ function patch(map,x,y){
+  const a=gray(map(x-4,y-7)),b=gray(map(x+4,y+7)),c=gray(map(x,y));
+  return a+b+c-Math.min(a,b,c)-Math.max(a,b,c);
+ }
+ function header(map,x,y){
+  const hi=patch(map,x+13,y),lo=patch(map,x+39,y);
+  if(!(hi-lo>45))return -1;
+  let v=0;
+  for(let i=2;i<29;i++)v=v*2+(patch(map,x+13+i*26,y)>(lo+hi)/2?1:0);
+  const value=v>>>8;
+  return crc(value)===(v&255)&&(value>>>16)<modes.length&&((value>>>13)&7)<rates.length?value:-1;
+ }
+ let map,value=-1,split=false,copies=0;
+ for(let k=0;k<4;k++){
+  map=homography(points);
+  if(map){
+   const votes=new Map();
+   for(const y of [40,H-40])for(const x of starts){
+    const label=header(map,x,y);
+    if(label>=0)votes.set(label,1+(votes.get(label)||0));
+   }
+   if(votes.size>1)split=true;
+   // Don't merge two genuine frames. One damaged edge can be bypassed
+   // if two independently checksummed copies agree elsewhere.
+   if(votes.size===1){
+    const [label,n]=votes.entries().next().value;
+    if(n>=2){value=label;copies=n;break;}
+   }
+  }
+  points.push(points.shift());
+ }
+ if(value<0)return split?{reason:'mixed',error:'Different frame numbers at the two edges.'}:
+  {reason:'header',error:'Hold steady and keep the pattern centered.'};
+ const id=value&8191,mode=value>>>16,[,p,bits]=modes[mode], nx=Math.floor(216/p),ny=Math.floor(192/p);
+ if(transfer&&mode!==2)return {reason:'header',error:'Use the Burst sender on your laptop.'};
+ const payload=transfer?new Uint8Array(8640):null;
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const pitch=Math.min(distance(points[0],points[1])/2480,distance(points[3],points[2])/2480,
+  distance(points[0],points[3])/1456,distance(points[1],points[2])/1456);
+ const coverage=(distance(points[0],points[1])+distance(points[2],points[3]))/(2*Math.max(w,h));
+ const info={id,mode,copies,fps:rates[(value>>>13)&7],coverage,pixelsPerCell:p*pitch};
+ // Same ID is never credited twice. Skip the costly full-resolution loop.
+ if(seen?.(mode,id))return {...info,repeat:true};
+ const grid=[];let anchors=0;
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const pt=map(80+i*240,96+j*224);
+  const r=Math.max(4,Math.sqrt(points[0].n)*.35);
+  const center=centroid(pt.x,pt.y,r);
+  const found=center&&center.n>r*r*.12&&center.n<r*r*1.7;
+  if(found)anchors++;
+  grid.push(found?center:pt);
+ }
+ const errors=[0,0,0],clean=[0,0,0],tested=[0,0,0];
+ let valid=0;
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const k=ty*(cols+1)+tx,A=grid[k],B=grid[k+1],C=grid[k+cols+2],D=grid[k+cols+1];
+  // Carry the global perspective into each tile. Interpolating four
+  // camera points linearly shifts the tile center under perspective.
+  const base=map(80+tx*240+120,96+ty*224+112);
+  const corners=[map(80+tx*240,96+ty*224),map(320+tx*240,96+ty*224),
+   map(320+tx*240,320+ty*224),map(80+tx*240,320+ty*224)];
+  const shiftX=base.x-corners.reduce((n,v)=>n+v.x,0)/4;
+  const shiftY=base.y-corners.reduce((n,v)=>n+v.y,0)/4;
+  const refs=[];
+  for(let i=0;i<4;i++){
+   let sum=0;
+   for(const off of [-10,0,10])sum+=gray({x:A.x+(B.x-A.x)*(47+48*i+off)/240+(D.x-A.x)*8/224,y:A.y+(B.y-A.y)*(47+48*i+off)/240+(D.y-A.y)*8/224});
+   refs.push(sum/3);
+  }
+  // Fall back to local black/white thresholds if a narrow calibration strip is lost.
+  if(!(refs[3]-refs[0]>60)){refs[0]=12;refs[3]=243;}
+  if(!(refs[1]>refs[0]+5&&refs[2]>refs[1]+5&&refs[3]>refs[2]+5)){
+   refs[1]=(2*refs[0]+refs[3])/3;refs[2]=(refs[0]+2*refs[3])/3;
+  }
+  const low=(refs[0]+refs[1])/2,mid=(refs[1]+refs[2])/2,high=(refs[2]+refs[3])/2;
+  let rnd=seed(id,ty*cols+tx),mask=0,n=0;
+  for(let j=0;j<ny;j++){
+   const v=(16+(j+.5)*p)/224, leftX=A.x+(D.x-A.x)*v,leftY=A.y+(D.y-A.y)*v,
+   dx=(B.x+(C.x-B.x)*v-leftX)/240,dy=(B.y+(C.y-B.y)*v-leftY)/240;
+   for(let i=0;i<nx;i++){
+    const u=12+(i+.5)*p,fx=u/240;
+    const x=leftX+u*dx+shiftX*4*fx*(1-fx),y=leftY+u*dy+shiftY*4*v*(1-v);
+    const ix=Math.floor(x),iy=Math.floor(y),r=x-ix,t=y-iy;
+    const row=yuv?yuv.y.stride:w*4,step=yuv?1:4;
+    const idx=yuv?yuv.y.offset+iy*row+ix:4*(iy*w+ix)+1;
+    const g=(1-t)*((1-r)*pix[idx]+r*pix[idx+step])+t*((1-r)*pix[idx+row]+r*pix[idx+row+step]);
+    let decoded=g>mid?1:0;
+    if(bits===2)decoded=(decoded<<1)|Number(g>=low&&g<high);
+    rnd=advance(rnd);
+    const diff=decoded^(rnd>>>(32-bits));
+    if(payload){
+     const bit=((ty*cols+tx)*ny+j)*nx+i;
+     payload[bit>>>3]|=diff<<(bit&7);continue;
+    }
+    mask|=diff;n++;
+    errors[0]+=diff&1;errors[1]+=(diff>>1)&1;errors[2]+=(diff>>2)&1;
+    if(n===256||(j===ny-1&&i===nx-1)){
+     for(let b=0;b<bits;b++){tested[b]+=n;if(!(mask&(1<<b)))clean[b]+=n}
+     n=mask=0;
+    }
+   }
+  }
+  valid++;
+ }
+ return {...info,anchors,payload,clean:clean.slice(0,bits),tested:tested.slice(0,bits),errors:errors.slice(0,bits),corners:points,tiles:valid};
+}
+globalThis.Probe={modes,draw,analyze};
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+// Read native video planes when available. Avoid converting 2 or 8 million
+// pixels to RGBA just to sample a fraction of the luminance values.
+function capture(video,s){
+ let buffer,ctx,forceCanvas=false;
+ function fallback(){
+  ctx??=document.createElement('canvas').getContext('2d',{willReadFrequently:true,alpha:false});
+  const w=video.videoWidth,h=video.videoHeight;
+  if(ctx.canvas.width!==w||ctx.canvas.height!==h){ctx.canvas.width=w;ctx.canvas.height=h;}
+  ctx.drawImage(video,0,0,w,h);
+  s.path='canvas';
+  return ctx.getImageData(0,0,w,h);
+ }
+ return async function read(){
+  if(forceCanvas||!globalThis.VideoFrame)return fallback();
+  let frame;
+  try{
+   frame=new VideoFrame(video);
+   if(frame.format==='I420'||frame.format==='NV12'){
+    const width=frame.visibleRect.width,height=frame.visibleRect.height;
+    const n=frame.allocationSize();
+    if(!buffer||buffer.length!==n)buffer=new Uint8Array(n);
+    const [y,u,v]=await frame.copyTo(buffer);
+    s.path=frame.format;
+    return {width,height,data:buffer,yuv:{y,u,v:v||{offset:u.offset+1,stride:u.stride},step:v?1:2}};
+   }
+  }catch{/* Unsupported copy or format. Use the canvas for this stream. */}
+  finally{frame?.close()}
+  forceCanvas=true;
+  return fallback();
+ };
+}
+globalThis.captureOpticalFrame=capture;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const text=(id,t)=>$(id).textContent=t;
+const show=(id,on)=>$(id).hidden=!on;
+let active,raf,source,file,revision=0,url,stats;
+function stopTx(){
+ cancelAnimationFrame(raf);raf=0;show('stage',false);
+ $('pattern').width=1;
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+function stopRx(){
+ const s=active;active=null;
+ if(s){
+  s.stream?.getTracks().forEach(t=>t.stop());
+  if(s.cb)$('view').cancelVideoFrameCallback?.(s.cb);
+  cancelAnimationFrame(s.raf);
+ }
+ $('view').srcObject=null;show('live',false);show('options',!url);document.body.classList.remove('active');
+}
+function reset(){
+ if(url)URL.revokeObjectURL(url);
+ url=null;stats=null;$('save').removeAttribute('href');show('complete',false);
+ stopRx();text('problem','');
+}
+function mode(scan){
+ stopTx();reset();show('display',!scan);show('scan',scan);
+ $('sender').setAttribute('aria-pressed',String(!scan));$('phone').setAttribute('aria-pressed',String(scan));
+}
+$('sender').onclick=()=>{if($('display').hidden)mode(false)};
+$('phone').onclick=()=>{if($('scan').hidden)mode(true)};
+$('again').onclick=reset;
+$('end').onclick=stopRx;
+$('stage').onclick=stopTx;
+addEventListener('keydown',e=>{if(e.key==='Escape')stopTx()});
+addEventListener('pagehide',()=>{stopTx();reset()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&raf)stopTx()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  stopTx();
+  if(active){stopRx();text('problem','Camera stopped while the tab was hidden. Start again.');}
+ }
+});
+async function prepare(f){
+ if(!f)return;
+ const token=++revision;
+ $('play').disabled=true;text('name',f.name);text('size','Preparing…');text('problem','');
+ try{
+  const prepared=await Burst.create(f);
+  if(token!==revision)return;
+  source=prepared;file=f;text('size',file.size.toLocaleString()+' BYTES');$('play').disabled=false;
+ }catch(e){if(token===revision){text('problem',e.message);text('size','Select another file');}}
+}
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=e=>{prepare(e.target.files[0]);e.target.value=''};
+$('sample').onclick=()=>{
+ const bytes=new Uint8Array(1000000);
+ for(let i=0;i<bytes.length;i+=65536)crypto.getRandomValues(bytes.subarray(i,i+65536));
+ prepare(new File([bytes],'lightwave-1MB.bin'));
+};
+$('play').onclick=async()=>{
+ show('stage',true);
+ try{await $('stage').requestFullscreen()}catch{}
+ if($('stage').hidden)return;
+ const fps=Number($('rate').value);
+ let next=0,id=0;
+ text('label',file.name+' · '+fps+' fps target · Click to stop');
+ function tick(now){
+  if(now>=next-1){
+   Probe.draw($('pattern'),2,id,fps,source.frame(id));id=(id+1)&8191;
+   next=next?Math.max(next+1000/fps,now+500/fps):now+1000/fps;
+  }
+  raf=requestAnimationFrame(tick);
+ }
+ tick(performance.now());
+};
+async function finish(s){
+ text('status','Verifying…');
+ const output=await s.rx.verify();
+ if(active!==s)return;
+ const seconds=(performance.now()-s.first)/1000;
+ const bytes=output.bytes.byteLength;
+ stats={version:'burst-01',bytes,seconds:+seconds.toFixed(3),verified:true,
+  bps:Math.round(bytes*8/seconds),capture:s.path,camera:s.resolution,senderFps:s.fps,
+  firstToLastFrameMs:Math.round(s.last-s.first),scans:s.scans,framesWithData:s.frames,
+  acceptedPackets:s.rx.valid,checkedPackets:s.rx.checked,independentPackets:s.rx.received};
+ url=URL.createObjectURL(new Blob([output.bytes],{type:'application/octet-stream'}));
+ stopRx();show('complete',true);show('options',false);
+ $('save').href=url;$('save').download=output.name;
+ text('filename',output.name);text('hash',output.hash);
+ const speed=stats.bps>=1e6?(stats.bps/1e6).toFixed(2)+' Mbps':(stats.bps/1000).toFixed(1)+' kbps';
+ text('score',s.frames===1?'Single capture':speed);
+ text('detail',bytes.toLocaleString()+' bytes · '+seconds.toFixed(2)+' s from first readable frame through verification. '+s.frames+' frames contributed.');
+ if(s.frames===1)stats.bps=null;
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(JSON.stringify(stats));text('copy','Copied');setTimeout(()=>text('copy','Copy stats'),1800);}
+ catch{text('problem',JSON.stringify(stats))}
+};
+$('start').onclick=async()=>{
+ reset();show('live',true);show('options',false);document.body.classList.add('active');
+ text('actual','');text('status','Waiting for camera…');text('info','');$('progress').value=0;
+ const video=$('view'),s={rx:new Burst.Receiver(),frames:0,scans:0};active=s;
+ function fail(e){if(active===s){stopRx();text('problem',e.message);}}
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!crypto.subtle)throw Error('Use a trusted HTTPS page or localhost.');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+  if(active!==s){stream.getTracks().forEach(t=>t.stop());return}
+  s.stream=stream;video.srcObject=stream;await video.play();
+  if(active!==s)return;
+  stream.getVideoTracks()[0].onended=()=>fail(Error('Camera stopped.'));
+  s.resolution=video.videoWidth+' × '+video.videoHeight;text('actual',s.resolution);
+  const read=captureOpticalFrame(video,s);
+  function next(){
+   if(video.requestVideoFrameCallback)s.cb=video.requestVideoFrameCallback(scan);
+   else s.raf=requestAnimationFrame(scan);
+  }
+  let lastTime=-1;
+  async function scan(){
+   if(active!==s)return;
+   try{
+    if(lastTime===video.currentTime){next();return}
+    lastTime=video.currentTime;
+    const began=performance.now(),image=await read();
+    if(active!==s)return;
+    const r=Probe.analyze(image);
+    s.scans++;
+    if(r.payload){
+     const before=s.rx.received;
+     s.rx.accept(r.id,r.payload);
+     if(s.rx.received>before){
+      s.first??=began;s.frames++;s.last=began;s.fps=r.fps;
+     }
+     if(s.rx.done){await finish(s);return}
+    }
+    if(s.first!==undefined){
+     const progress=s.rx.received/s.rx.total;
+     $('progress').value=progress;
+     text('status',Math.floor(100*progress)+'% received');
+     text('info',began-s.last>1800?'Hold steady. Check that the same file is still playing.':s.frames+' useful frames · '+((began-s.first)/1000).toFixed(1)+' s');
+    }else{
+     text('status',r.error||'Looking for data…');text('info','Show the Burst pattern with all four corners visible.');
+    }
+    next();
+   }catch(e){fail(e)}
+  }
+  next();
+ }catch(e){fail(e)}
+};
+mode(location.hash==='#scan');
+})();
+
+</script>
+</body></html>

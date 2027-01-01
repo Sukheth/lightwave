@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>Lightwave · Optical speed test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#1b201e;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+[hidden]{display:none!important}main{max-width:850px;margin:auto;padding:0 5vw 32px}header,nav,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0;border-bottom:1px solid #d8dad2;margin-bottom:32px}strong{letter-spacing:-1px;font-size:23px}strong:before{content:"";display:inline-block;background:#ff5421;width:22px;height:23px;vertical-align:-3px;margin-right:9px;clip-path:polygon(0 35%,15% 35%,15% 65%,0 65%,0 35%,28% 35%,28% 18%,43% 18%,43% 85%,28% 85%,28% 35%,57% 35%,57% 0,72% 0,72% 100%,57% 100%,57% 35%,85% 35%,85% 21%,100% 21%,100% 79%,85% 79%,85% 35%)}
+small,.mono{font:12px ui-monospace,monospace;color:#636760}h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.065em;line-height:1.06;margin:20px 0 14px}h2{letter-spacing:-1px;font-size:25px;margin:20px 0 6px}p{margin:10px 0 18px;color:#53574e;max-width:60ch}button,select{font-family:inherit;font-size:15px;font-weight:600;padding:14px 18px;color:inherit;border-radius:12px;cursor:pointer;background:#fff;border:1px solid #d5d9d1}button:hover{filter:brightness(.96)}button:disabled{opacity:.55}nav{width:max-content;background:#e8eae4;border-radius:12px;padding:4px;gap:2px}nav button{background:none;border:0;padding:10px 18px}nav [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002;border-radius:9px}.primary{background:#ff622e;border-color:#ff622e;color:#241d17}.preview{background:#141716;border-radius:16px;overflow:hidden;margin:18px 0}canvas,video{display:block;width:100%;object-fit:contain}video{max-height:50vh}#live{position:relative}#status{font-weight:600;margin:10px 0}progress{accent-color:#f25625;width:100%;height:12px}.row{flex-wrap:wrap;margin:18px 0}.score{font-size:clamp(28px,5vw,45px);font-weight:650;letter-spacing:-1.5px}article{border-top:1px solid #d8dad2;padding:13px 0}.bar{height:7px;border-radius:6px;background:#e5e7de;margin:8px 0}.bar div{height:100%;border-radius:6px;background:#535851}article:first-child .bar div{background:#fa5e28}article b{font-size:14px}#stage{position:fixed;inset:0;background:#0b0c0a;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;cursor:pointer}#stage canvas{max-width:100%;max-height:100%;width:min(100vw,166.66667vh);height:auto;image-rendering:pixelated}#stage aside{position:absolute;bottom:1px;font:11px ui-monospace,monospace;color:white;background:#141716;padding:3px 10px;border-radius:7px}#warn{color:#a22c09}details{font-size:14px;padding-top:12px}summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){header{margin-bottom:18px;padding:16px 0}small{font-size:11px}button,select{padding:12px}nav{width:100%}nav button{flex:1}p{font-size:15px}}
+@media(orientation:landscape) and (max-height:540px){body.active header,body.active nav,body.active h1,body.active #instructions,body.active details{display:none}body.active #live{display:grid;grid-template-columns:62% 1fr;gap:12px}body.active main{padding:8px 2vw;max-width:none}body.active video{height:89vh;max-height:89vh}body.active .preview{margin:0}}
+</style></head>
+<body><main><header><strong>Lightwave</strong><small>OPTICAL LAB　/　03</small></header>
+<nav><button id="sender" aria-pressed="true">Display</button><button id="phone" aria-pressed="false">Scan</button></nav>
+<section id="display">
+<h1>Find the fastest cell size.</h1>
+<p>Open Scan on the phone. Start the pattern here, then hold the phone sideways with all four green corners in view. The pattern repeats every 21 seconds.</p>
+<div class="preview"><canvas id="example"></canvas></div>
+<div class="row"><label>Target rate　<select id="rate"><option>10</option><option selected>15</option><option>20</option><option>30</option><option>60</option></select> fps</label><button id="play" class="primary">Start full-screen pattern</button></div>
+<p>Click the pattern or press Escape to stop. Use a steady stand and a comfortable brightness. Skip this test if you’re sensitive to rapidly changing patterns.</p>
+</section>
+<section id="scan" hidden>
+<h1>Scan the new pattern.</h1>
+<p id="instructions">Use Optical Lab 03 on the laptop at 15 fps. Turn your phone sideways and fill the view with the pattern. Aim for 75–90% of the long edge. Timing starts once the pattern is aligned and fills at least 57%.</p>
+<div id="options" class="row"><select id="quality" aria-label="Requested camera mode"><option value="1080">1080p · 30 fps</option><option value="2160">4K · 30 fps</option><option value="720">720p · 30 fps</option><option value="fast">1080p · 60 fps</option></select><button class="primary" id="start">Start camera</button></div>
+<div id="live" hidden><div class="preview"><video muted playsinline id="view"></video></div>
+<div><small id="actual"></small><div id="status" role="status">Looking for the pattern…</div><progress id="elapsed" value="0" max="21"></progress>
+<p id="info">Keep all four corners visible.</p><button id="end">Stop scan</button></div></div>
+<p id="warn" role="alert"></p>
+<section id="summary" hidden><small>BEST CLEAN BLOCK RATE</small><div class="score" id="speed"></div><b id="winner"></b><p id="meta"></p>
+<p id="diagnosis"></p><p id="detail"></p><div id="results"></div><div class="row"><button id="export">Save measurements</button><button id="copy">Copy results</button></div></section>
+<details id="method"><summary>What does this measure?</summary><p>The camera tests five binary cell sizes (4–8 px) and two four-shade sizes (6 and 8 px). It reads seven patterns for three seconds each. Each cell carries one or two known bits. At least two of six frame labels must agree and no valid labels can conflict. Cell sizes refer to the 2560 × 1536 source pattern. The browser scales it to fit your screen. The test credits a group of up to 256 bits only when every bit matches. Brightness and color layers are checked separately.</p><p>The score divides those clean bits by the three seconds assigned to each mode, including unreadable frames. It excludes headers and duplicates. Error rate covers only frames with readable, matching headers. File coding, repairs and verification would change actual transfer speed. Camera images stay on this device.</p></details>
+</section>
+</main><div id="stage" hidden><canvas id="pattern"></canvas><aside id="label"></aside></div>
+<script>
+/* Lightwave optical test. Coordinates are in a fixed 2560 x 1536 pattern. */
+(() => {
+'use strict';
+const transfer=!!globalThis.Burst;
+const W=2560,H=1536, cols=10, rows=6;
+const modes=[
+ ['Binary · 8 px',8,1],['Binary · 7 px',7,1],['Binary · 6 px',6,1],
+ ['Binary · 5 px',5,1],['Binary · 4 px',4,1],['Four shades · 8 px',8,2],
+ ['Four shades · 6 px',6,2]
+];
+const levels=[[0,255],[0,85,255,170]];
+const palette = [1,2,3].map(bits=>Array.from({length:1<<bits},(_,i)=>{
+ const rgb=bits===3?[i&1?240:15,i&2?240:15,i&4?240:15]:Array(3).fill(levels[bits-1][i]);
+ return (255<<24)|(rgb[2]<<16)|(rgb[1]<<8)|rgb[0];
+}));
+// Use independent, repeatable binary test values for each logical cell.
+function advance(x){x^=x<<13;x^=x>>>17;x^=x<<5;return x|0}
+function seed(id,tile){return (Math.imul(id+1,0x9e3779b1)^Math.imul(tile+17,0x735a2d97))|1}
+function crc(id){
+ let n=id;
+ for(let i=0;i<19;i++)n=(n>>>1)^((n&1)?0x8c:0);
+ // Separate the new sweep from the earlier 2–8 px format.
+ return (n^(transfer?0xcd:0x73))&255;
+}
+const starts=[103,903,1703], rates=[10,15,20,30,60];
+let scratch;
+function draw(canvas,mode,id,fps=10,payload){
+ if(transfer&&(mode!==2||payload?.length!==8640))throw Error('Invalid optical payload');
+ const [,p,bits]=modes[mode], nx=Math.floor(216/p),ny=Math.floor(192/p);
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+ const c=canvas.getContext('2d',{alpha:false});
+ c.imageSmoothingEnabled=false;
+ c.fillStyle='#151515';c.fillRect(0,0,W,H);
+ scratch??=document.createElement('canvas');
+ if(scratch.width!==nx*cols||scratch.height!==ny*rows){
+  scratch.width=nx*cols;scratch.height=ny*rows;
+ }
+ const s=scratch.getContext('2d'),frame=s.createImageData(scratch.width,scratch.height);
+ const words=new Uint32Array(frame.data.buffer),colors=palette[bits-1];
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  let r=seed(id,ty*cols+tx);
+  for(let y=0;y<ny;y++){
+   let k=(ty*ny+y)*scratch.width+tx*nx;
+   for(let x=0;x<nx;x++){
+    r=advance(r);
+    const bit=((ty*cols+tx)*ny+y)*nx+x;
+    const data=payload?(payload[bit>>>3]>>>(bit&7))&1:0;
+    words[k++]=colors[(r>>>(32-bits))^data];
+   }
+  }
+ }
+ s.putImageData(frame,0,0);
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const x=80+240*tx,y=96+224*ty;
+  c.drawImage(scratch,tx*nx,ty*ny,nx,ny,x+12,y+16,nx*p,ny*p);
+  for(let i=0;i<4;i++){
+   const v=i*85;
+   c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(x+24+48*i,y+2,46,12);
+  }
+ }
+ c.fillStyle='#00ff73';
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)c.fillRect(80+i*240-7,96+j*224-7,14,14);
+ for(const x of [40,W-40])for(const y of [40,H-40])c.fillRect(x-26,y-26,52,52);
+ // Three independent labels on each edge. Store the rate in each label
+ // so runs are comparable even if the sender setting was not recorded.
+ const value=(mode<<16)|(Math.max(0,rates.indexOf(fps))<<13)|(id&8191);
+ const header=(value<<8)|crc(value);
+ for(const y of [40,H-40])for(const x of starts){
+  for(let i=0;i<29;i++){
+   c.fillStyle=(i===0||(i>1&&((header>>>(28-i))&1)))?'white':'black';
+   c.fillRect(x+i*26,y-24,26,48);
+  }
+ }
+}
+function homography([a,b,c,d]){
+ const dx=b.x-c.x,dy=b.y-c.y,ex=d.x-c.x,ey=d.y-c.y,
+ sx=a.x-b.x+c.x-d.x,sy=a.y-b.y+c.y-d.y,det=dx*ey-dy*ex;
+ if(Math.abs(det)<1000)return null;
+ const g=(sx*ey-sy*ex)/det,h=(sy*dx-sx*dy)/det;
+ return (x,y)=>{
+  const u=(x-40)/(W-80),v=(y-40)/(H-80),z=1+g*u+h*v;
+  return {x:(a.x+(b.x*(1+g)-a.x)*u+(d.x*(1+h)-a.x)*v)/z,
+   y:(a.y+(b.y*(1+g)-a.y)*u+(d.y*(1+h)-a.y)*v)/z};
+ };
+}
+function analyze({data:pix,width:w,height:h,yuv},seen){
+ // For planar frames the stride and visible rectangle were normalized
+ // by VideoFrame.copyTo. Luminance already contains all payload data.
+ const lum=yuv?i=>pix[yuv.y.offset+Math.floor(i/w)*yuv.y.stride+i%w]:i=>pix[4*i+1];
+ function chromaMarker(i){
+  const x=(i%w)>>1,y=Math.floor(i/w)>>1;
+  const u=pix[yuv.u.offset+y*yuv.u.stride+x*yuv.step]-128;
+  const v=pix[yuv.v.offset+y*yuv.v.stride+x*yuv.step]-128;
+  return lum(i)>65&&v< -24&&u<15&&u>v+7;
+ }
+ // The green markers have a distinctive blue component, unlike the eight RGB symbols.
+ function green(i){if(yuv)return chromaMarker(i/4);return pix[i+1]>72 && pix[i+1]-pix[i]>42 && pix[i+1]-pix[i+2]>22 && pix[i+2]-pix[i]>9}
+ function centroid(cx,cy,r){
+  let ax=0,ay=0,n=0;
+  const xmin=Math.max(0,Math.round(cx-r)),xmax=Math.min(w-1,Math.round(cx+r));
+  for(let y=Math.max(0,Math.round(cy-r));y<=Math.min(h-1,cy+r);y++)for(let x=xmin;x<=xmax;x++){
+   if(green(4*(y*w+x))){ax+=x;ay+=y;n++;}
+  }
+  return n>=3?{x:ax/n,y:ay/n,n}:null;
+ }
+ const stride=Math.max(2,Math.floor(Math.min(w,h)/280));
+ const corners=Array(4).fill(null);
+ // Pick the largest solid marker in each quadrant. Score multiple scanlines
+ // to reject small interior markers and accidental greens in the payload.
+ for(let y=stride;y<h-stride;y+=stride){
+  let first=-1;
+  for(let x=0;x<w;x+=stride){
+   if(green(4*(y*w+x))){if(first<0)first=x;continue;}
+   if(first<0)continue;
+   const len=x-first,m=Math.round((x+first-stride)/2);first=-1;
+   if(len<stride*3||len>Math.min(w,h)*.09)continue;
+   const q=y<h/2?(m<w/2?0:1):(m<w/2?3:2);
+   if(corners[q]?.n>len*len*1.4)continue;
+   const a=centroid(m,y,len*.85);
+   if(a&&a.n>len*len*.45&&a.n>(corners[q]?.n||0))corners[q]=a;
+  }
+ }
+ if(corners.some(o=>!o))return {reason:'corners',error:'Fit all four green corners in the camera.'};
+ const points=corners.map(o=>centroid(o.x,o.y,Math.sqrt(o.n)*.85)||o);
+ function gray(pt){
+  return lum(Math.round(pt.y)*w+Math.round(pt.x));
+ }
+ // Sample a patch instead of relying on one potentially clipped pixel.
+ function patch(map,x,y){
+  const a=gray(map(x-4,y-7)),b=gray(map(x+4,y+7)),c=gray(map(x,y));
+  return a+b+c-Math.min(a,b,c)-Math.max(a,b,c);
+ }
+ function header(map,x,y){
+  const hi=patch(map,x+13,y),lo=patch(map,x+39,y);
+  if(!(hi-lo>45))return -1;
+  let v=0;
+  for(let i=2;i<29;i++)v=v*2+(patch(map,x+13+i*26,y)>(lo+hi)/2?1:0);
+  const value=v>>>8;
+  return crc(value)===(v&255)&&(value>>>16)<modes.length&&((value>>>13)&7)<rates.length?value:-1;
+ }
+ let map,value=-1,split=false,copies=0;
+ for(let k=0;k<4;k++){
+  map=homography(points);
+  if(map){
+   const votes=new Map();
+   for(const y of [40,H-40])for(const x of starts){
+    const label=header(map,x,y);
+    if(label>=0)votes.set(label,1+(votes.get(label)||0));
+   }
+   if(votes.size>1)split=true;
+   // Don't merge two genuine frames. One damaged edge can be bypassed
+   // if two independently checksummed copies agree elsewhere.
+   if(votes.size===1){
+    const [label,n]=votes.entries().next().value;
+    if(n>=2){value=label;copies=n;break;}
+   }
+  }
+  points.push(points.shift());
+ }
+ if(value<0)return split?{reason:'mixed',error:'Different frame numbers at the two edges.'}:
+  {reason:'header',error:'Hold steady and keep the pattern centered.'};
+ const id=value&8191,mode=value>>>16,[,p,bits]=modes[mode], nx=Math.floor(216/p),ny=Math.floor(192/p);
+ if(transfer&&mode!==2)return {reason:'header',error:'Use the Burst sender on your laptop.'};
+ const payload=transfer?new Uint8Array(8640):null;
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const pitch=Math.min(distance(points[0],points[1])/2480,distance(points[3],points[2])/2480,
+  distance(points[0],points[3])/1456,distance(points[1],points[2])/1456);
+ const coverage=(distance(points[0],points[1])+distance(points[2],points[3]))/(2*Math.max(w,h));
+ const info={id,mode,copies,fps:rates[(value>>>13)&7],coverage,pixelsPerCell:p*pitch};
+ // Same ID is never credited twice. Skip the costly full-resolution loop.
+ if(seen?.(mode,id))return {...info,repeat:true};
+ const grid=[];let anchors=0;
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const pt=map(80+i*240,96+j*224);
+  const r=Math.max(4,Math.sqrt(points[0].n)*.35);
+  const center=centroid(pt.x,pt.y,r);
+  const found=center&&center.n>r*r*.12&&center.n<r*r*1.7;
+  if(found)anchors++;
+  grid.push(found?center:pt);
+ }
+ const errors=[0,0,0],clean=[0,0,0],tested=[0,0,0];
+ let valid=0;
+ for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+  const k=ty*(cols+1)+tx,A=grid[k],B=grid[k+1],C=grid[k+cols+2],D=grid[k+cols+1];
+  // Carry the global perspective into each tile. Interpolating four
+  // camera points linearly shifts the tile center under perspective.
+  const base=map(80+tx*240+120,96+ty*224+112);
+  const corners=[map(80+tx*240,96+ty*224),map(320+tx*240,96+ty*224),
+   map(320+tx*240,320+ty*224),map(80+tx*240,320+ty*224)];
+  const shiftX=base.x-corners.reduce((n,v)=>n+v.x,0)/4;
+  const shiftY=base.y-corners.reduce((n,v)=>n+v.y,0)/4;
+  const refs=[];
+  for(let i=0;i<4;i++){
+   let sum=0;
+   for(const off of [-10,0,10])sum+=gray({x:A.x+(B.x-A.x)*(47+48*i+off)/240+(D.x-A.x)*8/224,y:A.y+(B.y-A.y)*(47+48*i+off)/240+(D.y-A.y)*8/224});
+   refs.push(sum/3);
+  }
+  // Fall back to local black/white thresholds if a narrow calibration strip is lost.
+  if(!(refs[3]-refs[0]>60)){refs[0]=12;refs[3]=243;}
+  if(!(refs[1]>refs[0]+5&&refs[2]>refs[1]+5&&refs[3]>refs[2]+5)){
+   refs[1]=(2*refs[0]+refs[3])/3;refs[2]=(refs[0]+2*refs[3])/3;
+  }
+  const low=(refs[0]+refs[1])/2,mid=(refs[1]+refs[2])/2,high=(refs[2]+refs[3])/2;
+  let rnd=seed(id,ty*cols+tx),mask=0,n=0;
+  for(let j=0;j<ny;j++){
+   const v=(16+(j+.5)*p)/224, leftX=A.x+(D.x-A.x)*v,leftY=A.y+(D.y-A.y)*v,
+   dx=(B.x+(C.x-B.x)*v-leftX)/240,dy=(B.y+(C.y-B.y)*v-leftY)/240;
+   for(let i=0;i<nx;i++){
+    const u=12+(i+.5)*p,fx=u/240;
+    const x=leftX+u*dx+shiftX*4*fx*(1-fx),y=leftY+u*dy+shiftY*4*v*(1-v);
+    const ix=Math.floor(x),iy=Math.floor(y),r=x-ix,t=y-iy;
+    const row=yuv?yuv.y.stride:w*4,step=yuv?1:4;
+    const idx=yuv?yuv.y.offset+iy*row+ix:4*(iy*w+ix)+1;
+    const g=(1-t)*((1-r)*pix[idx]+r*pix[idx+step])+t*((1-r)*pix[idx+row]+r*pix[idx+row+step]);
+    let decoded=g>mid?1:0;
+    if(bits===2)decoded=(decoded<<1)|Number(g>=low&&g<high);
+    rnd=advance(rnd);
+    const diff=decoded^(rnd>>>(32-bits));
+    if(payload){
+     const bit=((ty*cols+tx)*ny+j)*nx+i;
+     payload[bit>>>3]|=diff<<(bit&7);continue;
+    }
+    mask|=diff;n++;
+    errors[0]+=diff&1;errors[1]+=(diff>>1)&1;errors[2]+=(diff>>2)&1;
+    if(n===256||(j===ny-1&&i===nx-1)){
+     for(let b=0;b<bits;b++){tested[b]+=n;if(!(mask&(1<<b)))clean[b]+=n}
+     n=mask=0;
+    }
+   }
+  }
+  valid++;
+ }
+ return {...info,anchors,payload,clean:clean.slice(0,bits),tested:tested.slice(0,bits),errors:errors.slice(0,bits),corners:points,tiles:valid};
+}
+globalThis.Probe={modes,draw,analyze};
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+// Read native video planes when available. Avoid converting 2 or 8 million
+// pixels to RGBA just to sample a fraction of the luminance values.
+function capture(video,s){
+ let buffer,ctx,forceCanvas=false;
+ function fallback(){
+  ctx??=document.createElement('canvas').getContext('2d',{willReadFrequently:true,alpha:false});
+  const w=video.videoWidth,h=video.videoHeight;
+  if(ctx.canvas.width!==w||ctx.canvas.height!==h){ctx.canvas.width=w;ctx.canvas.height=h;}
+  ctx.drawImage(video,0,0,w,h);
+  s.path='canvas';
+  return ctx.getImageData(0,0,w,h);
+ }
+ return async function read(){
+  if(forceCanvas||!globalThis.VideoFrame)return fallback();
+  let frame;
+  try{
+   frame=new VideoFrame(video);
+   if(frame.format==='I420'||frame.format==='NV12'){
+    const width=frame.visibleRect.width,height=frame.visibleRect.height;
+    const n=frame.allocationSize();
+    if(!buffer||buffer.length!==n)buffer=new Uint8Array(n);
+    const [y,u,v]=await frame.copyTo(buffer);
+    s.path=frame.format;
+    return {width,height,data:buffer,yuv:{y,u,v:v||{offset:u.offset+1,stride:u.stride},step:v?1:2}};
+   }
+  }catch{/* Unsupported copy or format. Use the canvas for this stream. */}
+  finally{frame?.close()}
+  forceCanvas=true;
+  return fallback();
+ };
+}
+globalThis.captureOpticalFrame=capture;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const text=(id,s)=>$(id).textContent=s;
+const show=(id,on)=>$(id).hidden=!on;
+const {modes,draw,analyze}=Probe;
+const span=modes.length*3000;
+let active=null, report=null, timer=0;
+function tab(scan){
+ stop();show('display',!scan);show('scan',scan);
+ $('sender').setAttribute('aria-pressed',String(!scan));
+ $('phone').setAttribute('aria-pressed',String(scan));
+}
+$('sender').onclick=()=>tab(false);$('phone').onclick=()=>tab(true);
+function endPattern(){
+ cancelAnimationFrame(timer);timer=0;show('stage',false);
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+$('stage').onclick=endPattern;
+addEventListener('keydown',e=>{if(e.key==='Escape')endPattern()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&timer)endPattern();});
+$('play').onclick=async()=>{
+ show('stage',true);
+ try{await $('stage').requestFullscreen()}catch{}
+ if($('stage').hidden)return;
+ const t0=performance.now(),fps=Number($('rate').value);
+ let last=-1;
+ function tick(t){
+  const id=Math.floor(Math.max(0,t-t0)*fps/1000), mode=Math.floor(id/(3*fps))%modes.length;
+  if(last!==id){
+   draw($('pattern'),mode,id&8191,fps);last=id;
+   text('label',modes[mode][0]+'  /  '+fps+' fps target  ·  Click to end');
+  }
+  timer=requestAnimationFrame(tick);
+ }
+ tick(t0);
+};
+function stop(){
+ const s=active;active=null;
+ if(s){
+  s.stream?.getTracks().forEach(t=>t.stop());clearTimeout(s.limit);
+  cancelAnimationFrame(s.raf);if(s.cb)$('view').cancelVideoFrameCallback?.(s.cb);
+ }
+ $('view').srcObject=null;show('options',true);show('live',false);
+ document.body.classList.remove('active');
+}
+function fail(message){stop();text('warn',message)}
+$('end').onclick=stop;
+addEventListener('pagehide',()=>{stop();endPattern()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  if(active)fail('Scan stopped while the page was hidden. Start again.');
+  if(timer)endPattern();
+ }
+});
+const rate=b=>b>=1e6?(b/1e6).toFixed(2)+' Mbps':(b/1e3).toFixed(1)+' kbps';
+const sum=arr=>arr.reduce((a,b)=>a+b,0);
+const percent=n=>(n*100).toFixed(2)+'%';
+function finish(s){
+ if(active!==s)return;
+ stop();
+ const mean=(total,n)=>n?Number((total/n).toFixed(2)):null;
+ const results=s.stats.map((item,i)=>({
+  mode:modes[i][0],uniqueFrames:item.frames,
+  pixelsPerCell:mean(item.pitch,item.frames),meanAnchorsOf77:mean(item.anchors,item.frames),
+  cleanBitsPerFrame:mean(sum(item.clean),item.frames),cleanBits:sum(item.clean),bitsRead:sum(item.tested),
+  wrongBits:sum(item.errors),cleanBps:sum(item.clean)/3,
+  bitErrorRate:item.frames?sum(item.errors)/sum(item.tested):null,
+  layers:item.clean.map((clean,j)=>({channel:['', 'binary',['fine','coarse'][j],['red','green','blue'][j]][modes[i][2]],clean,tested:item.tested[j],errors:item.errors[j]}))
+ })).sort((a,b)=>b.cleanBps-a.cleanBps);
+ const best=results[0];
+ const meta=s.camera+' · '+s.samples+' scans · '+s.rejected+' unreadable · '+s.repeats+' repeats';
+ report={version:3,senderFps:s.fps,capture:s.path,
+  readMs:mean(s.readMs,s.samples),decodeMs:mean(s.compute-s.readMs,s.samples),
+  matchingHeadersHistogram:s.copyCount,camera:s.camera,geometry:s.geometry,failures:s.failures,
+  meanPatternWidthPercent:mean(100*s.coverage,s.readable),meanScanMs:mean(s.compute,s.samples),
+  scansPerSecond:mean(s.samples,span/1000),seconds:span/1000,scans:s.samples,unreadable:s.rejected,repeats:s.repeats,results};
+ const lost=s.failures;
+ text('diagnosis',lost.corners+' missing corners · '+lost.header+' unreadable headers · '+lost.mixed+' mixed frames');
+ text('detail',report.scansPerSecond+' scans/s · '+(report.meanPatternWidthPercent??'—')+'% pattern width · '+report.meanScanMs+' ms/scan');
+ show('summary',true);text('speed',rate(best.cleanBps));
+ text('winner',best.cleanBps?best.mode+' · test data only':'No clean blocks. Move closer or lower the rate.');
+ text('meta',meta);$('results').replaceChildren();
+ for(const result of results){
+  const box=document.createElement('article');
+  box.innerHTML='<div class="line"><b></b><b></b></div><div class="bar"><div></div></div><small></small>';
+  box.querySelector('b').textContent=result.mode;
+  box.querySelector('b+b').textContent=rate(result.cleanBps);
+  box.querySelector('.bar div').style.width=100*result.cleanBps/(best.cleanBps||1)+'%';
+  box.querySelector('small').textContent=result.uniqueFrames?result.uniqueFrames+' frames · '+percent(result.bitErrorRate)+' bit errors · '+result.pixelsPerCell+' camera px/cell':'No readable frames';
+  $('results').append(box);
+ }
+ $('method').open=true;
+}
+function record(s,r,now,cost,readMs){
+ if(!s.start){
+  if(r.error){text('status',r.error);text('info','Use Optical Lab 03 on both devices.');return;}
+  // Portrait metadata alone does not tell us which way the phone is held.
+  // Check the projected pattern itself before spending the timed scan.
+  const wide=Math.abs(r.corners[1].x-r.corners[0].x)>Math.abs(r.corners[1].y-r.corners[0].y);
+  const aligned=wide===(s.width>s.height);
+  if(!aligned||r.coverage<.57){
+   text('status',aligned?'Move closer to the screen.':'Turn the phone sideways.');
+   text('info',Math.round(r.coverage*100)+'% width · Aim for 75–90%');return;
+  }
+  s.geometry=wide?'horizontal in sensor':'vertical in sensor';
+  s.start=now;s.fps=r.fps;
+  s.limit=setTimeout(()=>finish(s),span);
+  // Lock on a valid frame, then start the clock. Never count that initial
+  // partial display interval again if the sender cycles back to this mode.
+  s.stats[r.mode].seen.add(r.id);
+  return;
+ }
+ if(now-s.start>=span){finish(s);return;}
+ s.samples++;s.compute+=cost;s.readMs+=readMs;$('elapsed').value=(now-s.start)/1000;
+ if(r.error){
+  s.rejected++;s.failures[r.reason]++;
+  if(++s.misses>=3)text('status',r.error);
+ }
+ else{
+  if(r.fps!==s.fps){fail('Sender rate changed. Restart with a fixed rate.');return}
+  s.copyCount[r.copies]++;
+  s.misses=0;s.coverage+=r.coverage;s.readable++;
+  text('status',modes[r.mode][0]+' · '+Math.round(r.coverage*100)+'% width');
+  const item=s.stats[r.mode];
+  if(item.seen.has(r.id))s.repeats++;
+  else{
+   item.seen.add(r.id);item.frames++;item.pitch+=r.pixelsPerCell;item.anchors+=r.anchors;
+   for(const key of ['clean','tested','errors'])r[key].forEach((v,j)=>item[key][j]+=v);
+  }
+ }
+ text('info',Math.ceil((span-now+s.start)/1000)+' s left · '+(s.samples-s.repeats-s.rejected)+' unique frames');
+}
+$('start').onclick=async()=>{
+ stop();show('summary',false);show('options',false);show('live',true);document.body.classList.add('active');
+ text('status','Waiting for camera…');text('info','Keep all four corners visible.');text('warn','');text('actual','');$('elapsed').value=0;
+ const video=$('view'),s={readMs:0,copyCount:Array(7).fill(0),compute:0,coverage:0,readable:0,misses:0,failures:{corners:0,header:0,mixed:0},samples:0,rejected:0,repeats:0,stats:modes.map(m=>({
+  seen:new Set(),pitch:0,anchors:0,frames:0,clean:Array(m[2]).fill(0),tested:Array(m[2]).fill(0),errors:Array(m[2]).fill(0)
+ }))};
+ active=s;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Open this page in Chrome over trusted HTTPS or localhost.');
+  const q=$('quality').value,h=q==='fast'?1080:+q;
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+   facingMode:{ideal:'environment'},width:{ideal:h*16/9},height:{ideal:h},frameRate:{ideal:q==='fast'?60:30}
+  }});
+  if(active!==s){stream.getTracks().forEach(t=>t.stop());return;}
+  s.stream=stream;video.srcObject=stream;await video.play();if(active!==s)return;
+  const track=stream.getVideoTracks()[0],settings=track.getSettings();
+  track.onended=()=>{if(active===s)fail('Camera stopped. Reopen it to run a full scan.')};
+  s.camera=video.videoWidth+' × '+video.videoHeight+(settings.frameRate?' · '+Math.round(settings.frameRate)+' fps camera':'');
+  text('actual',s.camera);text('status','Looking for the pattern…');
+  const read=captureOpticalFrame(video,s);
+  let previous=-1;
+  function next(){
+   if(video.requestVideoFrameCallback)s.cb=video.requestVideoFrameCallback(scan);
+   else s.raf=requestAnimationFrame(scan);
+  }
+  async function scan(){
+   if(active!==s)return;
+   try{
+    if(video.readyState>=2&&video.currentTime!==previous){
+     previous=video.currentTime;
+     const began=performance.now(),frame=await read();
+     if(active!==s)return;
+     const captured=performance.now();
+     s.width=frame.width;s.height=frame.height;
+     const result=analyze(frame,(m,id)=>s.stats[m].seen.has(id));
+     const now=performance.now();record(s,result,now,now-began,captured-began);
+    }
+    if(active===s)next();
+   }catch(e){if(active===s)fail(e.message)}
+  }
+  next();
+ }catch(e){if(active===s)fail(e.message);}
+};
+$('export').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ a.download='lightwave-measurements.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(JSON.stringify(report));text('copy','Copied');setTimeout(()=>text('copy','Copy results'),2000);}
+ catch{text('warn','Clipboard unavailable. Use Save measurements.');}
+};
+if(location.hash==='#scan'||location.hash==='#receiver')tab(true);
+else tab(false);
+draw($('example'),0,5);
+})();
+
+</script>
+</body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>Lightwave · Burst transfer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#1b201e;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+[hidden]{display:none!important}main{max-width:850px;margin:auto;padding:0 5vw 32px}header,nav,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0;border-bottom:1px solid #d8dad2;margin-bottom:32px}strong{letter-spacing:-1px;font-size:23px}strong:before{content:"";display:inline-block;background:#ff5421;width:22px;height:23px;vertical-align:-3px;margin-right:9px;clip-path:polygon(0 35%,15% 35%,15% 65%,0 65%,0 35%,28% 35%,28% 18%,43% 18%,43% 85%,28% 85%,28% 35%,57% 35%,57% 0,72% 0,72% 100%,57% 100%,57% 35%,85% 35%,85% 21%,100% 21%,100% 79%,85% 79%,85% 35%)}
+small,.mono{font:12px ui-monospace,monospace;color:#636760}h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.065em;line-height:1.06;margin:20px 0 14px}h2{letter-spacing:-1px;font-size:25px;margin:20px 0 6px}p{margin:10px 0 18px;color:#53574e;max-width:60ch}button,select{font-family:inherit;font-size:15px;font-weight:600;padding:14px 18px;color:inherit;border-radius:12px;cursor:pointer;background:#fff;border:1px solid #d5d9d1}button:hover{filter:brightness(.96)}button:disabled{opacity:.55}nav{width:max-content;background:#e8eae4;border-radius:12px;padding:4px;gap:2px}nav button{background:none;border:0;padding:10px 18px}nav [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002;border-radius:9px}.primary{background:#ff622e;border-color:#ff622e;color:#241d17}.preview{background:#141716;border-radius:16px;overflow:hidden;margin:18px 0}canvas,video{display:block;width:100%;object-fit:contain}video{max-height:50vh}#live{position:relative}#status{font-weight:600;margin:10px 0}progress{accent-color:#f25625;width:100%;height:12px}.row{flex-wrap:wrap;margin:18px 0}.score{font-size:clamp(28px,5vw,45px);font-weight:650;letter-spacing:-1.5px}article{border-top:1px solid #d8dad2;padding:13px 0}.bar{height:7px;border-radius:6px;background:#e5e7de;margin:8px 0}.bar div{height:100%;border-radius:6px;background:#535851}article:first-child .bar div{background:#fa5e28}article b{font-size:14px}#stage{position:fixed;inset:0;background:#0b0c0a;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;cursor:pointer}#stage canvas{max-width:100%;max-height:100%;width:min(100vw,166.66667vh);height:auto;image-rendering:pixelated}#stage aside{position:absolute;bottom:1px;font:11px ui-monospace,monospace;color:white;background:#141716;padding:3px 10px;border-radius:7px}#warn{color:#a22c09}details{font-size:14px;padding-top:12px}summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){header{margin-bottom:18px;padding:16px 0}small{font-size:11px}button,select{padding:12px}nav{width:100%}nav button{flex:1}p{font-size:15px}}
+@media(orientation:landscape) and (max-height:540px){body.active header,body.active nav,body.active h1,body.active #instructions,body.active details{display:none}body.active #live{display:grid;grid-template-columns:62% 1fr;gap:12px}body.active main{padding:8px 2vw;max-width:none}body.active video{height:89vh;max-height:89vh}body.active .preview{margin:0}}
+#pick{border:1.5px dashed #b8bab3;background:#fff;border-radius:20px;padding:32px 15px;text-align:center}
+#pick .row{justify-content:center}h2{overflow-wrap:anywhere}#sample{background:#ebece5;border:0}
+#save{display:inline-block;color:#21180f;font-weight:650;padding:14px 22px;border-radius:12px;text-decoration:none}
+#complete{background:white;padding:22px;border:1px solid #ddd;border-radius:18px}
+#hash{overflow-wrap:anywhere;display:block;margin:14px 0}#state{color:#287248}
+#stage aside{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#problem{color:#af3506}#live .preview{background:#131513}
+</style></head><body><main><header><strong>Lightwave</strong><small>BURST / 01</small></header>
+<nav><button id="sender">Send</button><button id="phone">Receive</button></nav>
+<section id="display">
+<h1>Send a file with light.</h1>
+<p>Select a file or try the 1 MB sample. Start the phone camera first, then display the pattern here.</p>
+<div id="pick">
+<input type="file" id="file" hidden>
+<small id="size">UP TO 8 MB　/　LOCAL ONLY</small><h2 id="name">Choose a file to transmit</h2>
+<div class="row"><button id="choose">Choose file</button><button id="sample">Try 1 MB sample</button></div>
+</div>
+<div class="row"><label>Display rate　<select id="rate"><option>15</option><option>20</option><option selected>30</option></select> fps</label>
+<button id="play" class="primary" disabled>Start transfer</button></div>
+<p>Click the pattern or press Escape when the phone finishes. Anyone nearby can copy the file. Avoid rapidly changing patterns if you’re sensitive to them.</p>
+</section>
+<section id="scan" hidden><h1>Receive a file.</h1>
+<p id="instructions">Turn your phone sideways. Keep all four green corners in view. Hold steady until the file verifies.</p>
+<div id="options"><button id="start" class="primary">Start camera</button></div>
+<div id="live" hidden><div class="preview"><video id="view" muted playsinline></video></div>
+<div><small id="actual"></small><div id="status" role="status">Waiting for camera…</div><progress id="progress" value="0" max="1"></progress>
+<p id="info"></p><button id="end">Cancel</button></div></div>
+<div id="complete" hidden><b id="state">✓ SHA-256 verified</b><h2 id="filename"></h2><div id="score" class="score"></div><p id="detail"></p><div class="row"><a id="save" class="primary" download>Save file</a><button id="copy">Copy stats</button></div>
+<details><summary>Verification details</summary><small id="hash"></small>The digest covers the filename and contents. It checks for transmission errors. Open files only from people you trust.</details>
+<p>Stop the laptop pattern now.</p><button id="again">Receive another</button></div>
+</section><p role="alert" id="problem"></p>
+</main><div id="stage" hidden><canvas id="pattern"></canvas><aside id="label"></aside></div>
+<!--BURST-->
+</body></html>

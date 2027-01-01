@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+
+# Locally generated QR codes contain temporary access links.
+*-link.gif
+*-link.png
+phone-setup.*
+scan-*.png
+scan-*.gif
+speed-*.png
+speed-*.gif
+
+# Local snapshots of previous optical tests
+Speed-[0-9]*.html

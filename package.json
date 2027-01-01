@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.61.1"
+  },
+  "name": "lightwave",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node build.cjs",
+    "setup": "node setup.cjs",
+    "test": "node build.cjs && node --test *.test.cjs && node browser.cjs",
+    "test:speed": "node build.cjs && node speed-test.cjs",
+    "test:burst": "node build.cjs && node --test burst.test.cjs && node burst-browser.cjs"
+  }
+}

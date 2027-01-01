@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:">
+<title>Lightwave · Offline file transfer</title>
+<!--STYLE-->
+</head>
+<body>
+<header><strong><svg width="40" height="36" viewBox="0 0 40 36" fill="none" stroke="#f35224" stroke-width="4.7" stroke-linecap="round"><path d="M4 16v5m8-12v18m8-23v28m8-22v16m8-11v6"/></svg>Lightwave</strong>
+<nav><button id="test">Run self-test</button><button id="help">How it works <span>?</span></button></nav></header>
+<main>
+<div class="controls">
+<div class="switch"><button id="send" aria-pressed="true"><i data-icon="up"></i>Send</button><button id="receive" aria-pressed="false"><i data-icon="down"></i>Receive</button></div>
+<div id="tx">
+<h1>Send a file</h1>
+<p>Show an animated QR code for another device to scan. No network needed.</p>
+<input id="file" type="file" hidden>
+<div id="drop"><i data-icon="upload"></i><button id="choose" class="primary">Choose a file</button><small>or drop it here · Up to 1 MB</small><button id="demo">Send a sample note</button></div>
+<div id="outgoing" hidden>
+<h2 id="filename"></h2><small id="estimate"></small>
+<div class="row"><button class="primary" id="pause">Pause</button><button class="plain" id="stop">Remove file</button></div>
+</div>
+<div class="setting"><div><b>Frame rate</b><small>Slow down if scans are missed</small></div><div class="step"><button id="minus" aria-label="Slower">−</button><output id="fps">4 fps</output><button id="plus" aria-label="Faster">+</button></div></div>
+<div class="setting"><div><b>Audio feedback</b><small id="micText">Listen for timing cues from the receiver</small></div><button class="toggle" id="mic" role="switch" aria-label="Audio feedback" aria-checked="false"></button></div>
+</div>
+<div id="rx" hidden>
+<h1>Receive a file</h1><p id="hint">Point your camera at the entire QR code. Missed frames come around again.</p>
+<div id="scanControls"><button class="primary" id="camera"><i data-icon="camera"></i>Start camera</button>
+<input type="file" accept="image/*" multiple id="photos" hidden><button class="plain" id="import">Read QR images</button></div>
+<div id="incoming" hidden><h2 id="name"></h2><progress id="progress" value="0" max="1"></progress><small id="summary"></small><a class="primary" id="save" hidden>Save file</a><button class="plain" id="reset">Reset</button></div>
+<div id="cues"><b>Send an audio cue</b><small>Enable audio feedback on the sender first.</small>
+<div class="row"><button data-cue="slower">Slower</button><button data-cue="shift">Shift timing</button><button data-cue="faster">Faster</button></div><div class="setting"><div><b>Auto pace</b><small>Play cues based on skipped frames</small></div><button id="auto" class="toggle" role="switch" aria-label="Auto pace" aria-checked="false"></button></div><small id="cueText" role="status"></small></div>
+</div>
+<div id="warning" role="alert"></div>
+</div>
+<section>
+<div id="screen">
+<canvas id="art" width="960" height="960" aria-label="Lightwave signal illustration"></canvas>
+<video hidden id="video" muted playsinline></video>
+<canvas hidden id="code" aria-label="File QR code"></canvas>
+<div class="brackets" aria-hidden="true"></div>
+<button id="expand" aria-label="Enlarge code" hidden><i data-icon="expand"></i></button>
+</div>
+<div class="caption"><span id="state" role="status">Ready to send</span><span id="meter">00 / 00</span></div>
+</section>
+</main>
+<footer><span><i data-icon="shield"></i>Local only · SHA-256 verified on receipt</span><span>Lightwave &nbsp; / &nbsp; v0.1</span></footer>
+<dialog id="guide"><form method="dialog"><button class="plain" aria-label="Close">×</button></form>
+<h2>Transfer with light</h2>
+<p>Open this same HTML file in a browser on both devices. Start with a small text file. Anyone who can see the code can copy the file.</p>
+<p><b>1　Receive</b> &nbsp; On the phone, choose Receive and start the camera. If access is blocked, use localhost or a trusted HTTPS page. You can also import screenshots.</p>
+<p><b>2　Send</b> &nbsp; Select a file on the laptop. Keep all four corners visible and the screen steady. Tap the expand icon for a larger code.</p>
+<p><b>3　Adjust</b> &nbsp; If scans stall, lower the frame rate. Optionally enable the sender’s mic and tap a cue on the phone. Shift timing holds one code for an extra display refresh. Auto pace sends a speed cue after observing a series of camera reads. It works on files with at least eight frames.</p>
+<p><b>4　Save</b> &nbsp; Save after verification, then stop the sender manually. The sender loops without knowing your progress. Only open files you trust.</p>
+</dialog>
+<dialog id="report"><form method="dialog"><button class="plain" aria-label="Close">×</button></form><h2>Optical self-test</h2><p>Encode a sample file and read the QR pixels back on this device. Camera and audio are excluded.</p><canvas id="sample"></canvas><p id="result" role="status"></p></dialog>
+<!--SCRIPTS-->
+</body></html>
