@@ -1,16 +1,56 @@
 # Lightwave
 
-Transfer files from a laptop screen to a phone camera. The apps run in a browser and can work offline once loaded. Start with **Burst** for file transfers.
+Send a file from a laptop screen to a phone camera. The laptop displays a changing pattern of black and white cells. The phone reads the cells, recovers missing data and checks the file before you save it.
 
-| Standalone app | What it does |
-| --- | --- |
-| [Burst.html](Burst.html) | [Send files up to 8 MB](#burst-file-transfer) using binary patterns and error recovery. |
-| [Speed.html](Speed.html) | [Measure the optical link](#optical-speed-test) with a 21-second test. |
-| [Lightwave.html](Lightwave.html) | Try the original animated QR prototype with optional audio feedback. |
+**No APK or pairing required.** Once both pages are loaded, the transfer can run with Wi-Fi and Bluetooth off.
 
-Download the HTML file and open it locally on the laptop. Use a trusted HTTPS page for the phone camera. For a temporary Burst receiver link, install Node.js and cloudflared, then run `node camera-link.cjs --burst` from the project directory.
+> **Privacy and safety**
+> Anyone who can see the pattern can copy the file. Lightwave checks for transmission errors but does not encrypt files or authenticate senders. Use non-sensitive files and only open files you trust. Avoid these apps if you are sensitive to rapidly changing patterns.
 
-Only transfer files you trust. The patterns are visible to nearby cameras and the file contents are unencrypted. Avoid these apps if you are sensitive to rapidly changing patterns.
+## Try Burst
+
+[Download the repository ZIP](https://github.com/Sukheth/lightwave/archive/refs/heads/main.zip) and extract it, or clone it with Git. The three standalone HTML apps are included. No build step is needed to try them.
+
+1. **Laptop** — Open [Burst.html](Burst.html) from the extracted folder in a browser. Leave the rate at 30 fps.
+2. **Phone** — Open the same app over trusted HTTPS. To get a temporary link, install Node.js and [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), then run the following in the extracted folder.
+
+   ```sh
+   node camera-link.cjs --burst
+   ```
+
+3. Open the printed URL in your phone browser. Tap **Start camera** and grant camera access. The link serves only the app. Anyone with the link can load it for up to one hour. Press Ctrl+C to stop the tunnel.
+4. On the laptop, select **Try 1 MB sample** or choose a file up to 8,000,000 bytes. Click **Start transfer**.
+5. Hold the phone sideways with all four green corners visible. Let the pattern fill about 80% of the camera view. Once the phone shows **SHA-256 verified**, tap **Save file**. Click the laptop pattern or press Escape to stop.
+
+If progress stalls, steady the phone and reduce glare. Try 20 fps on the next attempt. Cancel and restart the receiver before changing files. See [phone setup](SETUP.md) for camera permission issues and alternatives to a tunnel.
+
+## Choose an app
+
+| App | Use it for | Temporary phone link command |
+| --- | --- | --- |
+| [Burst.html](Burst.html) | File transfer with error recovery | `node camera-link.cjs --burst` |
+| [Speed.html](Speed.html) | A 21-second [optical speed test](#optical-speed-test) | `node camera-link.cjs --speed` |
+| [Lightwave.html](Lightwave.html) | The [original QR prototype](#original-qr-prototype) with optional audio feedback | `node camera-link.cjs` |
+
+## Performance
+
+In a 1080p phone camera test at 30 fps, the 6 px binary pattern yielded **1.65 Mbps of error-free test blocks** over a three-second interval. The camera recovered 76 unique frames out of 90 scheduled. This benchmark uses known patterns. File transfers also pay for packet headers, error recovery and verification.
+
+For actual file throughput, tap **Copy stats** after a Burst transfer. Timing runs from the first useful capture through verification and excludes setup and saving. The stats omit file names and contents. Single-capture transfers have no speed estimate.
+
+## Burst file transfer
+
+Each display frame has 60 tiles of 36 × 32 binary cells, yielding 8,640 bytes before framing. Two 72-byte packets per tile each contain a four-byte session tag, four-byte envelope length, 60-byte coded payload and CRC-32. Each group of up to 32 source packets starts with systematic packets, followed by Cauchy erasure redundancy. The receiver solves groups independently over GF(256). SHA-256 covers the filename length, filename and original bytes. The theoretical ceiling at 30 fps is 216,000 payload bytes/s before capture losses and recovery overhead. This mode uses no audio.
+
+Run `npm run test:burst` for codec and simulated-camera tests. They require no real camera. Synthetic camera timing includes test harness overhead.
+
+## Optical speed test
+
+Open Speed.html on the computer. On the phone use Speed.html#scan under trusted HTTPS. For a temporary URL run `node camera-link.cjs --speed` with cloudflared installed. Anyone with that URL can load the app while the process runs (one hour maximum). Stop with Ctrl+C. It serves only the measurement app. No camera footage or scores are uploaded.
+
+Use Optical Lab 03 on both devices. Start at 15 fps on the laptop and 1080p on the phone. Keep all corner markers visible, ideally with the phone in landscape on a stand. Repeat at 10 fps, then change camera mode. Record sender rate separately. Save measurements on the phone after each 21-second run. Avoid rapidly changing patterns if sensitive to them.
+
+Each three-second mode uses a distinct, deterministic bit pattern per frame, on 60 tiles. At least two of six checksummed copies must agree. Conflicting valid copies invalidate the scan. The labels carry a 13-bit sequence and mode plus the selected sender rate. Each tile has green registration markers and gray reference patches. The decoder checks groups of up to 256 bits per tile and per layer using the known source. Repeated IDs score once, unreadable frames score zero. Clean bits divided by three seconds measures the optical test only. There is no actual file, audio exchange, error correction or retransmission in this test. Browser scaling and camera processing affect scores. Run `npm run test:speed` for the synthetic camera tests.
 
 ## Original QR prototype
 
@@ -30,25 +70,4 @@ Auto pace estimates gaps in the sequence across at least four seconds of reads. 
 
 ## Development
 
-Use Node 22+ and run `npm ci`, then `npm run build` after source edits. The generated file embeds the two runtime QR libraries and license notices. Development tests use Playwright Core. Run `npx playwright-core install chromium` or set CHROME_PATH to a local Chromium executable, then `npm test`. Tests simulate camera and audio, so physical-device checks remain necessary.
-
-## Optical speed test
-
-Open Speed.html on the computer. On the phone use Speed.html#scan under trusted HTTPS. For a temporary URL run `node camera-link.cjs --speed` with cloudflared installed. Anyone with that URL can load the app while the process runs (one hour maximum). Stop with Ctrl+C. It serves only the measurement app. No camera footage or scores are uploaded.
-
-Use Optical Lab 03 on both devices. Start at 15 fps on the laptop and 1080p on the phone. Keep all corner markers visible, ideally with the phone in landscape on a stand. Repeat at 10 fps, then change camera mode. Record sender rate separately. Save measurements on the phone after each 21-second run. Avoid rapidly changing patterns if sensitive to them.
-
-Each three-second mode uses a distinct, deterministic bit pattern per frame, on 60 tiles. At least two of six checksummed copies must agree. Conflicting valid copies invalidate the scan. The labels carry a 13-bit sequence and mode plus the selected sender rate. Each tile has green registration markers and gray reference patches. The decoder checks groups of up to 256 bits per tile and per layer using the known source. Repeated IDs score once, unreadable frames score zero. Clean bits divided by three seconds measures the optical test only. There is no actual file, audio exchange, error correction or retransmission in this test. Browser scaling and camera processing affect scores. Run `npm run test:speed` for the synthetic camera tests.
-
-## Burst file transfer
-
-Open Burst.html on the laptop. For the phone use Burst.html#scan on a trusted HTTPS origin. With cloudflared installed, `node camera-link.cjs --burst` temporarily serves only the standalone application on a random one-hour URL. Anyone with the URL can access that app. Files and camera data stay local. This setup uses the network to load the app, then the optical transfer itself works offline.
-
-1. Start the camera first. Select the 1 MB sample or a file of up to 8,000,000 bytes on the laptop. Try 30 fps, then 20 fps if needed.
-2. Start transfer. Aim for 75–85% screen coverage with all four corners visible. Avoid rapid patterns if sensitive to them.
-3. Wait for verification and save the file. Stop the sender manually. Copy stats reports elapsed time from first useful capture through hash verification, excluding setup, first lock and download. It excludes names and file contents. Single-capture transfers have no speed estimate.
-4. To change files mid-transfer cancel and restart the receiver. The receiver locks to the first file it sees. The stream is neither private nor authenticated.
-
-Each display frame has 60 tiles of 36 × 32 binary cells, yielding 8,640 bytes before framing. Two 72-byte packets per tile each contain a four-byte session tag, four-byte envelope length, 60-byte coded payload and CRC-32. Each group of up to 32 source packets starts with systematic packets, followed by Cauchy erasure redundancy. The receiver solves groups independently over GF(256). SHA-256 covers the filename length, filename and original bytes. The theoretical ceiling at 30 fps is 216,000 payload bytes/s before capture losses and recovery overhead. This mode uses no audio.
-
-Run `npm run test:burst` for codec and simulated-camera tests. They require no real camera. Synthetic camera timing includes test harness overhead.
+Use Node 22+ and run `npm ci`, then `npm run build` after source edits. The build produces all three standalone HTML files. Lightwave.html embeds the two runtime QR libraries and license notices. Development tests use Playwright Core. Run `npx playwright-core install chromium` or set CHROME_PATH to a local Chromium executable, then `npm test`. Tests simulate camera and audio, so physical-device checks remain necessary.

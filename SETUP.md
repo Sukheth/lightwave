@@ -1,4 +1,14 @@
-# Lightwave on Android
+# Phone setup
+
+For **Burst**, follow the [quick start](README.md#try-burst). The camera needs a trusted browser context. If a downloaded HTML file cannot request access, open the temporary HTTPS link directly in your browser and check the camera permission for that site.
+
+## Use your own HTTPS host
+
+Serve the standalone app from an HTTPS origin your phone trusts. Open `Burst.html#scan` or `Speed.html#scan` for the camera view. For the original QR app, open `Lightwave.html` and select **Receive**. Host only the app you intend to share. Files selected in the app stay on the device until transmitted optically.
+
+## Original QR app on Android
+
+The download helper below serves only `Lightwave.html`.
 
 From the Lightwave directory, run `npm ci` if dependencies are missing, then run
 `node build.cjs`. The resulting `Lightwave.html` contains the app and both QR libraries.
